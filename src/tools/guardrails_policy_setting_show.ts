@@ -1,7 +1,7 @@
 import { executeQuery } from "../utils/graphqlClient.js";
 import { logger } from '../services/pinoLogger.js';
 import { formatJsonToolResponse, errorResponse, formatGraphQLError } from '../utils/responseFormatter.mjs';
-import type { Tool } from "@modelcontextprotocol/sdk/types.js";
+import type { GuardrailsTool } from "./types.js";
 
 interface PolicySetting {
   default: any;
@@ -54,7 +54,7 @@ type ShowPolicySettingInput = {
   id: string;
 };
 
-export const tool: Tool = {
+export const tool: GuardrailsTool = {
   name: "guardrails_policy_setting_show",
   description: "Show detailed information about a specific policy setting.",
   inputSchema: {
