@@ -2,7 +2,7 @@ import { executeQuery } from "../utils/graphqlClient.js";
 import { logger } from '../services/pinoLogger.js';
 import { formatJsonToolResponse, errorResponse, formatGraphQLResultWithErrors } from '../utils/responseFormatter.mjs';
 import { parse, OperationDefinitionNode, GraphQLError, Source } from "graphql";
-import type { Tool } from "@modelcontextprotocol/sdk/types.js";
+import type { GuardrailsTool } from "./types.js";
 import { validateReadOnlyGraphQLQuery } from "../utils/graphqlValidation.js";
 
 type QueryToolInput = {
@@ -19,7 +19,7 @@ interface GraphQLResult {
   }>;
 }
 
-export const tool: Tool = {
+export const tool: GuardrailsTool = {
   name: "guardrails_query",
   description: "Run any read-only GraphQL query in Turbot Guardrails. Use for custom queries not covered by other tools.",
   inputSchema: {
