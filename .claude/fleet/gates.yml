@@ -1,0 +1,57 @@
+# .claude/fleet/gates.yml — turbot/guardrails-mcp
+#
+# What a change must run and show before an agent's PR counts as done.
+# guardrails-mcp is an MCP server in TypeScript, published to npm as @turbot/guardrails-mcp.
+# npm with one lockfile: the warm install is `npm ci`, whose `prepare` script also runs the build.
+# The repo has no CI workflow, so every check runs here (ci_is_proof stays false).
+#
+# Both checks passed on a clean checkout with no secret and no Turbot credentials set:
+# - build: `npm run build`, the build npm publishes. Its `tsc` compiles src/ under strict mode,
+#   so it is the typecheck of the source; a separate `tsc --noEmit` would repeat the same compile.
+# - fast: `npm test`. It compiles src/ and tests/ with tsconfig.test.json (the typecheck of the
+#   tests) and runs the unit suite on `node --test`. The tests set their own placeholder
+#   credentials and call no API, so they need no workspace.
+#
+# Left out: starting the server (`npm start`, `node dist/index.js`, the MCP Inspector). The server
+# reads Turbot credentials and calls a real Guardrails workspace, so each way to start it is in
+# never_run. `npm run watch` is a long-running watcher, not a check.
+
+never_run:
+  # Writes to the public npm registry: only a release publishes the package.
+  - npm publish
+  - npm unpublish
+  - npm dist-tag
+  - npm deprecate
+  # Each way to start the server. It reads Turbot credentials (environment, .env or the Turbot CLI
+  # credentials file) and calls that Guardrails workspace's GraphQL API.
+  - npm start
+  - npm run start
+  - node dist/index.js                         # the README's local setup
+  - mcp-server-guardrails                      # the package's bin
+  - npx @turbot/guardrails-mcp                 # the published server, as the README's client config starts it
+  - npx -y @turbot/guardrails-mcp
+  - npx @modelcontextprotocol/inspector        # the README's debug flow: the server plus a web UI
+  - npx -y @modelcontextprotocol/inspector
+  # A workflow started or re-run by hand skips the PR and its review, and can start a release.
+  - gh workflow run
+  - gh run rerun
+
+ignore:
+  - .claude/**       # agent configuration, merged by a person: no check reads it
+
+checks:
+  build: {run: "npm run build", cost: 1}
+  fast: {run: "npm test", cost: 1}
+
+kinds:
+  code:
+    paths: ["src/**", "tests/**"]
+    checks: [build, fast]
+    show: [test]     # a test for the change, happy and unhappy path
+  config:
+    paths: ["package.json", "package-lock.json", "tsconfig.json", "tsconfig.test.json", ".gitignore"]
+    checks: [build, fast]
+    show: [output]   # the checks' output on the new dependencies or settings
+  docs:
+    paths: ["**/*.md", "LICENSE"]
+    show: [output]   # the changed text, quoted in the PR

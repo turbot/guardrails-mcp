@@ -3,7 +3,7 @@ import { parse as parseYaml } from "yaml";
 import { filters } from "../utils/nunjucksFilters.js";
 import { logger } from '../services/pinoLogger.js';
 import { formatToolResponse, errorResponse } from '../utils/responseFormatter.mjs';
-import type { Tool } from "@modelcontextprotocol/sdk/types.js";
+import type { GuardrailsTool } from "./types.js";
 
 // Configure nunjucks with custom filters
 const env = nunjucks.configure({ autoescape: false, trimBlocks: true, lstripBlocks: true });
@@ -18,7 +18,7 @@ type ProcessTemplateInput = {
   input: Record<string, any>;
 };
 
-export const tool: Tool = {
+export const tool: GuardrailsTool = {
   name: "guardrails_process_template",
   description: "Process input data through a Nunjucks template. The input data is made available as $ in the template. The template must return valid YAML.",
   inputSchema: {
