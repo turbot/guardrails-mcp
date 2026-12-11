@@ -1,7 +1,7 @@
 import { executeQuery } from "../utils/graphqlClient.js";
 import { logger } from '../services/pinoLogger.js';
 import { formatToolResponse, errorResponse, formatGraphQLResultWithErrors } from '../utils/responseFormatter.mjs';
-import type { Tool } from "@modelcontextprotocol/sdk/types.js";
+import type { GuardrailsTool } from "./types.js";
 import { validateReadOnlyGraphQLQuery } from "../utils/graphqlValidation.js";
 
 const runnableTypeUriDescription = `
@@ -56,7 +56,7 @@ type QueryRunnableParams = {
   variables?: Record<string, any> | null;
 };
 
-export const tool: Tool = {
+export const tool: GuardrailsTool = {
   name: "guardrails_query_runnable",
   description: `
 Execute a custom GraphQL query against a specific Guardrails runnable type (such

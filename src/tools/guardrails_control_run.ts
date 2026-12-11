@@ -2,7 +2,7 @@ import { executeMutation } from "../utils/graphqlClient.js";
 import { logger } from '../services/pinoLogger.js';
 import { formatJsonToolResponse, errorResponse } from '../utils/responseFormatter.mjs';
 import { formatJson } from '../utils/jsonFormatter.mjs';
-import type { Tool } from "@modelcontextprotocol/sdk/types.js";
+import type { GuardrailsTool } from "./types.js";
 
 interface RunControlResponse {
   runControl: {
@@ -45,7 +45,7 @@ type RunControlInput = {
   id: string;
 };
 
-export const tool: Tool = {
+export const tool: GuardrailsTool = {
   name: "guardrails_control_run",
   description: "Run a Turbot Guardrails control by its ID.",
   inputSchema: {

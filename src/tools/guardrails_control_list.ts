@@ -2,7 +2,7 @@ import { executeQuery } from "../utils/graphqlClient.js";
 import { logger } from '../services/pinoLogger.js';
 import { formatJsonToolResponse, errorResponse } from '../utils/responseFormatter.mjs';
 import { addFiltersWithDefaultLimit } from '../utils/filterUtils.js';
-import type { Tool } from "@modelcontextprotocol/sdk/types.js";
+import type { GuardrailsTool } from "./types.js";
 
 interface Control {
   state: string;
@@ -56,7 +56,7 @@ inputSchema: {
 - limit: "limit:10" (default: 5000)`
 */
 
-export const tool: Tool = {
+export const tool: GuardrailsTool = {
   name: "guardrails_control_list",
   description: "Discover, search and filter controls in Turbot Guardrails.",
   inputSchema: {
