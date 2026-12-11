@@ -1,8 +1,13 @@
 {
   "warm": "npm ci",
   "warmProbe": "node_modules/.package-lock.json",
-  "platforms": ["darwin", "linux"],
-  "tools": ["node"],
+  "platforms": [
+    "darwin",
+    "linux"
+  ],
+  "tools": [
+    "node"
+  ],
   "secrets": {},
   "merge": {
     "personPaths": [
@@ -14,16 +19,26 @@
       ".epics/*/design/**"
     ]
   },
-  "releasePr": { "workflow": "shipyard-release.yml", "base": "main", "via": "router", "autoMerge": true },
-  "releasePrep": { "via": "router" },
+  "releasePr": {
+    "workflow": "shipyard-release.yml",
+    "base": "main",
+    "via": "router",
+    "autoMerge": true
+  },
+  "releasePrep": {
+    "via": "router"
+  },
   "chores": {
     "security-audit": {
-      "off": true
+      "when": "mon week 3",
+      "areas": [
+        "workspace credential loading (src/config/credentialResolver.ts, src/config/env.ts)",
+        "credential redaction in logs and responses (src/utils/credentialRedaction.ts, src/utils/redact.ts, src/services/pinoLogger.ts)",
+        "GraphQL requests to the workspace and their validation (src/utils/graphqlClient.ts, src/utils/graphqlValidation.ts, src/tools/guardrails_query*.ts)",
+        "control runs and template processing (src/tools/guardrails_control_run.ts, src/tools/guardrails_process_template.ts, src/utils/nunjucksFilters.ts)"
+      ]
     },
     "secret-scan": {
-      "off": true
-    },
-    "dependencies": {
       "off": true
     }
   }
