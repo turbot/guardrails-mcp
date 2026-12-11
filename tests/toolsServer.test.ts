@@ -77,6 +77,8 @@ describe("tools over the MCP SDK", () => {
       arguments: { query: "mutation { deleteResource(id: \"1\") { id } }" },
     });
     assert.equal(result.isError, true);
+    const text = (result.content as Array<{ text: string }>)[0].text;
+    assert.match(text, /Mutations are not allowed/);
   });
 
   it("answers an unknown tool with an error", async () => {
