@@ -3,7 +3,8 @@
 # What a change must run and show before an agent's PR counts as done.
 # guardrails-mcp is an MCP server in TypeScript, published to npm as @turbot/guardrails-mcp.
 # npm with one lockfile: the warm install is `npm ci`, whose `prepare` script also runs the build.
-# The repo has no CI workflow, so every check runs here (ci_is_proof stays false).
+# CI (.github/workflows/test-pr.yml) runs the same build and npm test on each PR into develop; every check
+# still runs here too (ci_is_proof stays false).
 #
 # Both checks passed on a clean checkout with no secret and no Turbot credentials set:
 # - build: `npm run build`, the build npm publishes. Its `tsc` compiles src/ under strict mode,
@@ -55,3 +56,6 @@ kinds:
   docs:
     paths: ["**/*.md", "LICENSE"]
     show: [output]   # the changed text, quoted in the PR
+  ci:                # the repo's CI and release wiring: workflows and the Shipyard config
+    paths: [".github/**"]   # nothing here is in the npm package, and no local command runs a workflow
+    show: [none]     # nothing to run or show locally; only test-pr.yml runs, from a PR's own copy
