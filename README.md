@@ -14,7 +14,7 @@ Guardrails MCP bridges AI assistants and your Guardrails environment, allowing n
 
 ### Prerequisites
 
-- [Node.js](https://nodejs.org/) v20 or higher
+- [Node.js](https://nodejs.org/) v22 or higher. The minimum moves up when a Node.js line reaches end of life.
 - A [Turbot Guardrails API](https://turbot.com/guardrails/docs/guides/using-guardrails/iam/access-keys#generate-a-new-guardrails-api-access-key) key with appropriate permissions
 - The endpoint URL for your Guardrails workspace
 
