@@ -1,3 +1,17 @@
+## [0.2.1] - 2026-12-16
+
+### Security
+
+- The MCP SDK is updated to 1.32, with zod 4 and js-yaml 4.3, so dependencies with known security advisories are on patched versions. (#14)
+
+### Improvements
+
+- The npm package now links to its GitHub repository. (#16)
+
+### Requirements
+
+- The package's engines field names the Node.js version it needs, in place of a TypeScript entry that npm never checks. (#20)
+
 ## v0.2.0 [2026-04-28]
 
 _What's new_
