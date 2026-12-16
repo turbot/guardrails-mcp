@@ -2,6 +2,7 @@
 
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import type { ServerCapabilities } from "@modelcontextprotocol/sdk/types.js";
 import config, { configSource } from "./config/env.js";
 import { insecureEndpointWarning } from "./utils/credentialRedaction.js";
 import { logger } from "./services/pinoLogger.js";
@@ -54,12 +55,15 @@ async function main() {
     const server = new McpServer(
       SERVER_INFO,
       {
+        // The server has always advertised its tool, resource and resource template
+        // tables here. The SDK types know fewer keys (and newer ones reject the rest),
+        // so assert the shape to keep what clients are sent as it was.
         capabilities: {
           tools,
           prompts: promptCapabilities.prompts,
           resources: resourceCapabilities,
           resourceTemplates
-        }
+        } as ServerCapabilities
       }
     );
     logger.info(`MCP server instance created (took ${Date.now() - serverStartTime}ms)`);

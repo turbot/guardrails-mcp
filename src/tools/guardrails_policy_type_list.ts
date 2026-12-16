@@ -2,7 +2,7 @@ import { executeQuery } from "../utils/graphqlClient.js";
 import { logger } from '../services/pinoLogger.js';
 import { formatJsonToolResponse, errorResponse } from '../utils/responseFormatter.mjs';
 import { addFiltersWithDefaultLimit } from '../utils/filterUtils.js';
-import type { Tool } from "@modelcontextprotocol/sdk/types.js";
+import type { GuardrailsTool } from "./types.js";
 
 interface PolicyType {
   uri: string;
@@ -25,7 +25,7 @@ type ListPolicyTypesInput = {
   filter?: string | null;
 };
 
-export const tool: Tool = {
+export const tool: GuardrailsTool = {
   name: "guardrails_policy_type_list",
   description: "Discover, search and filter policy types in Turbot Guardrails.",
   inputSchema: {

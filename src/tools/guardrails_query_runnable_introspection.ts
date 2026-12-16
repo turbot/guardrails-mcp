@@ -1,7 +1,7 @@
 import { executeQuery } from "../utils/graphqlClient.js";
 import { logger } from '../services/pinoLogger.js';
 import { formatJsonToolResponse, errorResponse } from '../utils/responseFormatter.mjs';
-import type { Tool } from "@modelcontextprotocol/sdk/types.js";
+import type { GuardrailsTool } from "./types.js";
 
 type QueryRunnableIntrospectionParams = {
   runnableTypeUri: string;
@@ -86,7 +86,7 @@ const TYPE_DETAILS_QUERY = `
   }
 `;
 
-export const tool: Tool = {
+export const tool: GuardrailsTool = {
   name: "guardrails_query_runnable_introspection",
   description: `
 Introspect the GraphQL schema for a specific Guardrails runnable type (such as a policy or control type).

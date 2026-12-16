@@ -2,7 +2,7 @@ import { executeQuery } from "../utils/graphqlClient.js";
 import { logger } from '../services/pinoLogger.js';
 import { formatJsonToolResponse, errorResponse } from '../utils/responseFormatter.mjs';
 import { addFiltersWithDefaultLimit } from '../utils/filterUtils.js';
-import type { Tool } from "@modelcontextprotocol/sdk/types.js";
+import type { GuardrailsTool } from "./types.js";
 
 interface ResourceType {
   uri: string;
@@ -25,7 +25,7 @@ type ListResourceTypesInput = {
   filter?: string | null;
 };
 
-export const tool: Tool = {
+export const tool: GuardrailsTool = {
   name: "guardrails_resource_type_list",
   description: "Discover, search and filter resource types in Turbot Guardrails.",
   inputSchema: {
