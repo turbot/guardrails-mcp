@@ -1,3 +1,8 @@
+## [0.3.0] - 2026-12-16
+
+- The package now states that it needs Node.js 22 or later, the oldest Node.js line still maintained. (#22)
+  - Update needs: Use Node.js 22 or later before you update.
+
 ## [0.2.1] - 2026-12-16
 
 ### Security
