@@ -26,7 +26,7 @@ The model chooses every tool argument, and it can be steered by text it read els
 | Each tool's arguments are checked against its JSON schema before the handler runs | `src/tools/index.ts` | in place |
 | `guardrails_query` and `guardrails_query_runnable` accept one operation and only a `query`: a document with `mutation` in it, or any other operation type, is refused before it is sent | `src/utils/graphqlValidation.ts` | in place |
 | The only write is `guardrails_control_run`, which sends one fixed mutation with the control id as its only variable | `src/tools/guardrails_control_run.ts` | in place |
-| Templates for `guardrails_process_template` render outside the server process: a short-lived child Node process under the permission model, with an empty environment and a time limit, and its output and errors pass through credential redaction | `src/tools/guardrails_process_template.ts` | [#34](https://github.com/turbot/guardrails-mcp/issues/34) |
+| Templates for `guardrails_process_template` render outside the server process: a short-lived child Node process under the permission model, with an empty environment and a time limit, and its output passes through credential redaction | `src/tools/guardrails_process_template.ts` | [#34](https://github.com/turbot/guardrails-mcp/issues/34) |
 
 Until #34 lands, Nunjucks renders the template inside the server process. Nunjucks is not a sandbox, so a template the model writes can reach the process environment and the Node built-ins. Do not widen that tool, and do not add another that renders or evaluates model-written code in the process.
 
@@ -72,7 +72,7 @@ AI clients write a server's stderr to a per-server log file that outlasts the se
 | The redactor replaces the access key, the secret and the encoded `Basic` header with `[REDACTED]`, in the error text of a failed request or a GraphQL `errors` array (boundary 4) | `src/utils/redact.ts`, `src/utils/credentialRedaction.ts` | in place |
 | No startup error carries credential text (see boundary 3) | `src/config/credentialResolver.ts` | [#35](https://github.com/turbot/guardrails-mcp/issues/35) |
 
-Not controlled: the logger itself does not redact, and other errors (the template tool's render and YAML errors, which can quote template text) are returned as they are until #34 puts them through redaction. A change that logs or returns a value read from the environment or the credentials must redact it first.
+Not controlled: the logger itself does not redact, and other errors (the template tool's render and YAML errors, which can quote template text) are returned as they are. No open issue covers them; #34 redacts the template's output only. A change that logs or returns a value read from the environment or the credentials must redact it first.
 
 The log level is `GUARDRAILS_MCP_LOG_LEVEL` (default `info`). At `debug`, queries, variables and results are logged, so a user must not leave it on for a shared log.
 
