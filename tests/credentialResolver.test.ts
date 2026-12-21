@@ -888,6 +888,118 @@ describe("resolveConfig — CLI profile", () => {
     );
   });
 
+  describe("a malformed credentials file never echoes its lines", () => {
+    // The yaml library's own message quotes the failing line(s) of the file
+    // with a caret. On a credentials file those lines hold the secret key.
+    const parseError = (content: string): string => {
+      try {
+        resolveConfig({
+          env: {
+            TURBOT_PROFILE: "demo",
+            TURBOT_CLI_CREDENTIALS_PATH: "/fake/path.yml",
+          },
+          readFile: stubReadFile(content),
+        });
+      } catch (err) {
+        return (err as Error).message;
+      }
+      assert.fail("expected a parse error");
+    };
+
+    it("reports a stray colon on the secretKey line by kind, line and column, without the key", () => {
+      const message = parseError(
+        [
+          "demo:",
+          "  workspace: https://demo.cloud.turbot.com",
+          "  accessKey: AK_STRAY",
+          "  secretKey: SK_STRAY_COLON_SECRET: extra",
+          "",
+        ].join("\n"),
+      );
+      assert.equal(
+        message,
+        "Failed to parse YAML in /fake/path.yml: BLOCK_AS_IMPLICIT_KEY at line 4, column 14",
+      );
+      assert.doesNotMatch(message, /SK_STRAY_COLON_SECRET|secretKey|\^/);
+    });
+
+    it("does not echo a neighbouring secretKey line in a multi-line excerpt (duplicate key)", () => {
+      const message = parseError(
+        [
+          "demo:",
+          "  workspace: https://demo.cloud.turbot.com",
+          "  secretKey: SK_FIRST_SECRET",
+          "  secretKey: SK_SECOND_SECRET",
+          "",
+        ].join("\n"),
+      );
+      assert.match(message, /: DUPLICATE_KEY at line 4, column 3$/);
+      assert.doesNotMatch(message, /SK_FIRST_SECRET|SK_SECOND_SECRET/);
+    });
+
+    it("does not echo a secretKey line with an unclosed quote", () => {
+      const message = parseError(
+        [
+          "demo:",
+          "  workspace: https://demo.cloud.turbot.com",
+          '  secretKey: "SK_UNCLOSED_SECRET',
+          "",
+        ].join("\n"),
+      );
+      assert.match(message, /: MISSING_CHAR at line \d+, column \d+$/);
+      assert.doesNotMatch(message, /SK_UNCLOSED_SECRET/);
+    });
+
+    it("does not name an unresolved alias, which can be the key itself", () => {
+      const message = parseError(
+        [
+          "demo:",
+          "  workspace: https://demo.cloud.turbot.com",
+          "  accessKey: AK_ALIAS",
+          "  secretKey: *SK_ALIAS_SECRET",
+          "",
+        ].join("\n"),
+      );
+      assert.match(
+        message,
+        /^Failed to parse YAML in \/fake\/path.yml: an alias \(\*name\) in the file could not be expanded$/,
+      );
+      assert.doesNotMatch(message, /SK_ALIAS_SECRET/);
+    });
+
+    it("prints no yaml warning quoting a secretKey line, and still loads the profile", () => {
+      const emitted: unknown[] = [];
+      const original = process.emitWarning;
+      process.emitWarning = ((warning: unknown) => {
+        emitted.push(warning);
+      }) as typeof process.emitWarning;
+      try {
+        const resolved = resolveConfig({
+          env: {
+            TURBOT_PROFILE: "demo",
+            TURBOT_CLI_CREDENTIALS_PATH: "/fake/path.yml",
+          },
+          readFile: stubReadFile(
+            [
+              "demo:",
+              "  workspace: https://demo.cloud.turbot.com",
+              "  accessKey: AK_TAGGED",
+              "  secretKey: !unknown SK_TAGGED_SECRET",
+              "",
+            ].join("\n"),
+          ),
+        });
+        assert.equal(
+          resolved.config.TURBOT_SECRET_ACCESS_KEY,
+          "SK_TAGGED_SECRET",
+        );
+      } finally {
+        process.emitWarning = original;
+      }
+      assert.deepEqual(emitted, []);
+    });
+  });
+
   it("does not include the path twice in profile-not-found errors", () => {
     try {
       resolveConfig({
