@@ -155,6 +155,7 @@ Remember to:
 - **guardrails_process_template**
   - Render a Nunjucks template with provided input.
   - Input: `template` (string), `input` (object, optional)
+  - Each template renders in its own short-lived Node.js process, with an empty environment and no access to child processes or workers, and it can read no files but the package's own and its dependencies'. A render that takes longer than 10 seconds is stopped.
 
 #### Resource Operations
 
