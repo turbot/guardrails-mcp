@@ -32,6 +32,18 @@ const ENV_ALIAS_WORKSPACE = ["TURBOT_WORKSPACE", "TURBOT_GRAPHQL_ENDPOINT"] as c
 const ENV_ALIAS_ACCESS_KEY = ["TURBOT_ACCESS_KEY", "TURBOT_ACCESS_KEY_ID"] as const;
 const ENV_ALIAS_SECRET_KEY = ["TURBOT_SECRET_KEY", "TURBOT_SECRET_ACCESS_KEY"] as const;
 const ENV_ALIAS_PROFILE = ["TURBOT_PROFILE", "TURBOT_CLI_PROFILE"] as const;
+const ENV_CREDENTIALS_PATH = "TURBOT_CLI_CREDENTIALS_PATH";
+
+// Every environment variable that picks the Turbot credentials or profile,
+// under each of its names. When the client sets any of these, the server takes
+// none of them from a .env file (see envFile.ts).
+export const TURBOT_ENV_NAMES: readonly string[] = [
+  ...ENV_ALIAS_WORKSPACE,
+  ...ENV_ALIAS_ACCESS_KEY,
+  ...ENV_ALIAS_SECRET_KEY,
+  ...ENV_ALIAS_PROFILE,
+  ENV_CREDENTIALS_PATH,
+];
 
 const GRAPHQL_PATH = "/api/latest/graphql";
 
@@ -140,7 +152,7 @@ function loadFromCliProfile(
   env: NodeJS.ProcessEnv,
   readFile: (filePath: string) => string,
 ): ResolvedConfig {
-  const rawPath = env.TURBOT_CLI_CREDENTIALS_PATH?.trim();
+  const rawPath = env[ENV_CREDENTIALS_PATH]?.trim();
   const credentialsPath = rawPath
     ? expandTilde(rawPath)
     : defaultCredentialsPath();
