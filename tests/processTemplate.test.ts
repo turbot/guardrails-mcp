@@ -22,6 +22,8 @@ type ToolResult = { content: Array<{ text: string }>; isError?: boolean };
 describe("guardrails_process_template", () => {
   let call: (template: string, input?: Record<string, unknown>) => Promise<ToolResult>;
   let scratch: string;
+  // The repository root: the package the compiled tests run from.
+  const packageDir = realpathSync(path.join(import.meta.dirname, "..", ".."));
 
   before(async () => {
     process.env.TURBOT_GRAPHQL_ENDPOINT =
@@ -143,6 +145,31 @@ describe("guardrails_process_template", () => {
       assert.match(result.content[0].text, /allow-fs-read/);
     });
 
+    it("cannot read a file in the package root beside the code", async () => {
+      // A local checkout keeps its .env in the package root; README.md stands
+      // in for it here, as a file that is there in every layout.
+      const file = path.join(packageDir, "README.md");
+      assert.equal(existsSync(file), true);
+      const result = await call(
+        reach(`return process.getBuiltinModule('fs').readFileSync(${JSON.stringify(file)}, 'utf8').length`),
+      );
+      assert.equal(result.isError, true);
+      assert.match(result.content[0].text, /allow-fs-read/);
+    });
+
+    it("cannot read a file through include", async () => {
+      const result = await call("{% include 'README.md' %}");
+      assert.equal(result.isError, true);
+      assert.match(result.content[0].text, /template not found: README\.md/);
+    });
+
+    it("cannot signal the server or any other process", async () => {
+      const result = await call(reach("process.kill(process.ppid, 0); return 'signalled'"));
+      assert.equal(result.isError, true);
+      assert.doesNotMatch(result.content[0].text, /signalled/);
+      assert.match(result.content[0].text, /process\.kill is not a function/);
+    });
+
     it("cannot write a file", async () => {
       const file = path.join(scratch, "written.txt");
       const result = await call(
@@ -188,7 +215,7 @@ describe("renderTemplateSandboxed", () => {
 });
 
 describe("rendererReadPaths", () => {
-  let rendererReadPaths: (pkgDir: string) => string[];
+  let rendererReadPaths: (pkgDir: string, codeDir: string) => string[];
   let root: string;
 
   const writePackage = (dir: string, dependencies: Record<string, string> = {}) => {
@@ -203,22 +230,26 @@ describe("rendererReadPaths", () => {
 
   after(() => rmSync(root, { recursive: true, force: true }));
 
-  it("adds the renderer's dependencies hoisted above the package, and no others", () => {
-    // The layout npx and project installs make: the package's dependencies
-    // sit beside it in a shared node_modules folder.
+  it("allows the code, its package.json and the renderer's packages, and nothing else", () => {
+    // The layout npx and project installs make: most of the package's
+    // dependencies sit beside it in a shared node_modules folder.
     const modules = path.join(root, "node_modules");
     const pkg = path.join(modules, "@turbot", "guardrails-mcp");
+    const dist = path.join(pkg, "dist");
     writePackage(pkg);
+    writeFileSync(path.join(pkg, ".env"), "TURBOT_SECRET_ACCESS_KEY=x");
     writePackage(path.join(modules, "nunjucks"), { asap: "^2" });
     writePackage(path.join(modules, "asap"));
     writePackage(path.join(modules, "js-yaml"));
     writePackage(path.join(modules, "unrelated"));
-    // lodash nested inside the package is already covered by the package dir.
+    // One dependency nested inside the package, as npm does on a version clash.
     writePackage(path.join(pkg, "node_modules", "lodash"));
 
-    assert.deepEqual(rendererReadPaths(pkg), [
-      pkg,
+    assert.deepEqual(rendererReadPaths(pkg, dist), [
+      dist,
+      path.join(pkg, "package.json"),
       path.join(modules, "nunjucks"),
+      path.join(pkg, "node_modules", "lodash"),
       path.join(modules, "js-yaml"),
       path.join(modules, "asap"),
     ]);

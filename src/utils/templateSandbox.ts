@@ -47,24 +47,19 @@ function findPackageDir(name: string, fromDir: string): string | null {
   }
 }
 
-function isInside(child: string, parent: string): boolean {
-  const rel = path.relative(parent, child);
-  return rel === "" || (!rel.startsWith("..") && !path.isAbsolute(rel));
-}
-
-// The directories the child may read: the package's own directory, plus each
-// renderer dependency installed outside it (npx and project installs hoist
-// dependencies into a node_modules folder above the package).
-export function rendererReadPaths(pkgDir: string): string[] {
-  const allowed = [pkgDir];
-  const seen = new Set<string>();
+// The paths the child may read: the folder of compiled code it runs from
+// (dist/ in the package), the package.json beside it (which says the code is
+// ES modules), and each package the renderer loads, wherever it is installed
+// (npx and project installs hoist dependencies above the package). Nothing
+// else in the package root: a local checkout keeps its .env there.
+export function rendererReadPaths(pkgDir: string, codeDir: string): string[] {
+  const allowed = [codeDir, path.join(pkgDir, "package.json")];
   const queue: Array<[string, string]> = RENDERER_PACKAGES.map((name) => [name, pkgDir]);
   while (queue.length > 0) {
     const [name, fromDir] = queue.shift()!;
     const dir = findPackageDir(name, fromDir);
-    if (!dir || seen.has(dir)) continue;
-    seen.add(dir);
-    if (!isInside(dir, pkgDir)) allowed.push(dir);
+    if (!dir || allowed.includes(dir)) continue;
+    allowed.push(dir);
     const manifest = JSON.parse(readFileSync(path.join(dir, "package.json"), "utf8"));
     for (const dep of Object.keys(manifest.dependencies ?? {})) {
       queue.push([dep, dir]);
@@ -86,11 +81,14 @@ let cached: { pkgDir: string; args: string[] } | undefined;
 function childCommand(): { pkgDir: string; args: string[] } {
   if (!cached) {
     const pkgDir = realpathSync(packageRoot(path.dirname(CHILD_ENTRY)));
+    // The top folder under the package that holds the child: dist/ when
+    // published, dist-test/ under the tests.
+    const codeDir = path.join(pkgDir, path.relative(pkgDir, CHILD_ENTRY).split(path.sep)[0]);
     cached = {
       pkgDir,
       args: [
         permissionFlag(),
-        ...rendererReadPaths(pkgDir).map((dir) => `--allow-fs-read=${dir}`),
+        ...rendererReadPaths(pkgDir, codeDir).map((p) => `--allow-fs-read=${p}`),
         CHILD_ENTRY,
       ],
     };
