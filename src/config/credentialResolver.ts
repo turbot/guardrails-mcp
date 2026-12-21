@@ -148,8 +148,9 @@ function describeYamlError(err: unknown): string {
     return `${err.code}${where}`;
   }
   if (err instanceof ReferenceError) {
-    // The library throws this when an alias (*name) cannot be resolved.
-    return "an alias (*name) in the file could not be resolved";
+    // The library throws this for an alias (*name) whose anchor is not set
+    // before it, or for aliases expanded too many times.
+    return "an alias (*name) in the file could not be expanded";
   }
   return "the file is not valid YAML";
 }

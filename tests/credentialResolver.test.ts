@@ -962,7 +962,7 @@ describe("resolveConfig — CLI profile", () => {
       );
       assert.match(
         message,
-        /^Failed to parse YAML in \/fake\/path.yml: an alias \(\*name\) in the file could not be resolved$/,
+        /^Failed to parse YAML in \/fake\/path.yml: an alias \(\*name\) in the file could not be expanded$/,
       );
       assert.doesNotMatch(message, /SK_ALIAS_SECRET/);
     });
