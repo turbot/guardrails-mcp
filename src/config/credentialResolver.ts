@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { parse as parseYaml } from "yaml";
+import { parse as parseYaml, YAMLError } from "yaml";
 
 export interface Config {
   TURBOT_GRAPHQL_ENDPOINT: string;
@@ -135,6 +135,25 @@ function missingCredentialsMessage(): string {
   );
 }
 
+// Describes a credentials-file parse failure by its kind and position only.
+// The yaml library's message quotes the offending line of the file with a
+// caret, and an unresolved alias's message names the alias, so on this file
+// either can carry a secret key. env.ts throws at import, before any log
+// redaction exists, and AI clients keep that stderr in their server logs, so
+// no text from the error message is ever passed on.
+function describeYamlError(err: unknown): string {
+  if (err instanceof YAMLError) {
+    const start = err.linePos?.[0];
+    const where = start ? ` at line ${start.line}, column ${start.col}` : "";
+    return `${err.code}${where}`;
+  }
+  if (err instanceof ReferenceError) {
+    // The library throws this when an alias (*name) cannot be resolved.
+    return "an alias (*name) in the file could not be resolved";
+  }
+  return "the file is not valid YAML";
+}
+
 function loadFromCliProfile(
   profile: string,
   env: NodeJS.ProcessEnv,
@@ -165,10 +184,13 @@ function loadFromCliProfile(
   try {
     // merge: true enables YAML 1.1 merge keys (<<: *anchor) so users who
     // organise credentials.yml with shared anchors get the expected values.
-    parsed = parseYaml(fileContent, { merge: true });
+    // logLevel "error" stops the library printing warnings (an unknown tag,
+    // say) to stderr: each one quotes the source line, which can hold a key.
+    parsed = parseYaml(fileContent, { merge: true, logLevel: "error" });
   } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
-    throw new Error(`Failed to parse YAML in ${credentialsPath}: ${message}`);
+    throw new Error(
+      `Failed to parse YAML in ${credentialsPath}: ${describeYamlError(err)}`,
+    );
   }
 
   if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
