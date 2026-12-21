@@ -232,6 +232,8 @@ Remember to:
    TURBOT_SECRET_KEY=your-secret-key
    EOF
    ```
+
+   The server reads `.env` only from the package's own root (beside `package.json`), never from the directory it was started in. When the client's environment sets any Turbot credential or profile variable (for example in the `env` block of your MCP client config), the server takes none of them from `.env`.
 4. Build the project:
    ```sh
    npm run build
