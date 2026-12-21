@@ -7,9 +7,10 @@ import { fileURLToPath } from "node:url";
 // sandbox: any function value in scope leads to the Function constructor, and
 // from there to process.env and the Node built-ins. So each render runs in a
 // short-lived child Node process (templateSandboxChild.ts) that has:
-// - Node's permission model on, with file reads limited to this package's own
-//   directory and the directories of the packages the renderer loads, and no
-//   file writes, child processes, workers or native addons;
+// - Node's permission model on, with file reads limited to the compiled code
+//   (dist/), the package.json beside it and the packages the renderer loads,
+//   and no file writes, child processes, workers or native addons;
+// - no process.kill (templateSandboxChild.ts removes it);
 // - an empty environment, so no credential can be read from it;
 // - a time limit, after which it is killed.
 // The template and input go in on stdin; the output comes back on stdout.
