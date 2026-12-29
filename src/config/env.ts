@@ -1,8 +1,9 @@
-import dotenv from "dotenv";
 import { resolveConfig } from "./credentialResolver.js";
+import { loadEnvFile } from "./envFile.js";
 
-// Load environment variables from .env file
-dotenv.config();
+// Load the package root's .env (never the launch directory's). It adds no
+// Turbot credential or profile variable when the client's environment sets one.
+loadEnvFile();
 
 const resolved = resolveConfig();
 
