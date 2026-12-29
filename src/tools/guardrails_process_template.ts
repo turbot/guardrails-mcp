@@ -1,17 +1,9 @@
-import nunjucks from "nunjucks";
 import { parse as parseYaml } from "yaml";
-import { filters } from "../utils/nunjucksFilters.js";
 import { logger } from '../services/pinoLogger.js';
 import { formatToolResponse, errorResponse } from '../utils/responseFormatter.mjs';
+import { redactCredentials } from '../utils/credentialRedaction.js';
+import { renderTemplateSandboxed } from '../utils/templateSandbox.js';
 import type { GuardrailsTool } from "./types.js";
-
-// Configure nunjucks with custom filters
-const env = nunjucks.configure({ autoescape: false, trimBlocks: true, lstripBlocks: true });
-
-// Add all custom filters
-Object.entries(filters).forEach(([name, filter]) => {
-  env.addFilter(name, filter);
-});
 
 type ProcessTemplateInput = {
   template: string;
@@ -38,24 +30,31 @@ export const tool: GuardrailsTool = {
   },
   handler: async ({ template, input }: ProcessTemplateInput) => {
     try {
-      // Process the template with input data
-      const result = env.renderString(template, { $: input });
+      // Process the template with input data, in a locked-down child process
+      // (see templateSandbox.ts): the template is the model's, not ours.
+      const rendered = await renderTemplateSandboxed(template, input);
+      if (!rendered.ok) {
+        const message = redactCredentials(rendered.error);
+        logger.error("Error processing template:", message);
+        return errorResponse(message);
+      }
+      const result = redactCredentials(rendered.output);
 
       // Validate that the output is valid YAML
       try {
-        parseYaml(result);
+        parseYaml(rendered.output);
       } catch (error) {
-        const yamlError = error as Error;
-        logger.error("Invalid YAML output:", yamlError);
-        return errorResponse(`Template output is not valid YAML: ${yamlError.message}`);
+        const message = redactCredentials((error as Error).message);
+        logger.error("Invalid YAML output:", message);
+        return errorResponse(`Template output is not valid YAML: ${message}`);
       }
 
       logger.debug("Template processed successfully:", result);
       return formatToolResponse(result);
     } catch (error) {
-      logger.error("Error processing template:", error);
-      const errorMessage = error instanceof Error ? error.message : String(error);
+      const errorMessage = redactCredentials(error instanceof Error ? error.message : String(error));
+      logger.error("Error processing template:", errorMessage);
       return errorResponse(errorMessage);
     }
   }
-}; 
+};
