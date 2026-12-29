@@ -1,3 +1,9 @@
+## [0.3.1] - 2026-12-29
+
+### Security
+
+- A credentials file that fails to parse no longer prints its lines, which can hold the secret key, in the startup error. (#37)
+
 ## [0.3.0] - 2026-12-16
 
 - The package now states that it needs Node.js 22 or later, the oldest Node.js line still maintained. (#22)
